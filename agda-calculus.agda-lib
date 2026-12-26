@@ -1,0 +1,10 @@
+name: agda-calculus
+include: src
+depend:
+  standard-library
+  cubical
+flags:
+  --cubical-compatible
+  --safe
+  --no-unicode
+  --hidden-argument-puns

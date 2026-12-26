@@ -1,0 +1,15 @@
+{-# OPTIONS --cubical --guardedness #-}
+-- Imports every module, to check that the whole project compiles:
+--
+--     agda src/Everything.agda
+--
+-- Add new modules here. The options are needed for Equality.Cubical.
+module Everything where
+
+import AsciiPrelude
+import Equality.Base
+import Equality.Propositional
+import Equality.Cubical
+import Numbers
+import Structures
+import Reals.Base

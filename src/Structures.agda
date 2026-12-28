@@ -84,6 +84,31 @@ open import Relation.Binary.Structures public
 open IsStrictPartialOrder public using () renaming (<-resp-≈ to <-resp-eq)
 
 ------------------------------------------------------------------------
+-- Metrics (distance functions)
+--
+--     IsGeneralMetric _=A=_ _=B=_ _<=_ 0b _+_ dist
+--
+-- says that dist : A -> A -> B is a metric. _=A=_ is the equality of the
+-- points, all other arguments belong to the type B of distances.
+
+open import Function.Metric.Structures public using (IsGeneralMetric)
+
+-- Not part of a metric: dist (x + a) (y + a) equals dist x y
+open import Function.Metric.Definitions public using (TranslationInvariant)
+
+-- The laws under ASCII names
+module MetricLaws {i j k l m} {A : Set i} {B : Set j}
+    {_=A=_ : A -> A -> Set k} {_=B=_ : B -> B -> Set l} {_<=_ : B -> B -> Set m}
+    {0b : B} {_+_ : B -> B -> B} {dist : A -> A -> B}
+    (isMetric : IsGeneralMetric _=A=_ _=B=_ _<=_ 0b _+_ dist) where
+    open IsGeneralMetric isMetric public
+        using (nonNegative; triangle)
+        renaming
+            ( sym to dist-sym; cong to dist-cong
+            ; refl to <=-refl; reflexive to <=-reflexive; trans to <=-trans
+            ; ≈⇒0 to equal-to-0; 0⇒≈ to 0-to-equal )
+
+------------------------------------------------------------------------
 -- NOT in the stdlib: ordered rings and fields, Cauchy or Dedekind
 -- completeness, limits, the reals, inner products.
 -- An ordered field is IsHeytingField plus an order plus two compatibility laws
@@ -110,8 +135,7 @@ import Relation.Binary.Morphism.Structures
 import Relation.Binary.Reasoning.PartialOrder
 import Relation.Binary.Reasoning.StrictPartialOrder
 
--- Metrics (general, and with rational distances)
-import Function.Metric.Structures
+-- Metrics with rational distances
 import Function.Metric.Rational
 
 -- For the quantum part: modules over a ring, i.e. vector spaces over a field

@@ -13,3 +13,4 @@ import Equality.Cubical
 import Numbers
 import Structures
 import Reals.Base
+import Sequences.Base

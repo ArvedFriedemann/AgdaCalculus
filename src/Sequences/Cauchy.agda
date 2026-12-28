@@ -1,9 +1,10 @@
 -- Cauchy sequences as an applicative, for well behaved functions:
 --
 --     pureCauchy  : Point X -> Tolerance X -> CauchySequence X
---     _<*>Cauchy_ : CauchySequence (X =>Local Y) -> CauchySequence X -> CauchySequence Y
+--     _<*>Cauchy_ : CauchySequence (X =>Local Y) ->
+--                   CauchySequence X -> CauchySequence Y
 --     mapCauchy   : X -Local-> Y -> CauchySequence X -> CauchySequence Y
---     zipCauchy   : X -xS- Y -Local-> Z ->
+--     zipCauchy   : X -Local-> Y =>Local Z ->
 --                   CauchySequence X -> CauchySequence Y -> CauchySequence Z
 --
 -- Not a RawApplicative, because that wants to map arbitrary functions.
@@ -35,24 +36,27 @@ record CauchySequence (X : Space e p q) : Set (e ~U~ p ~U~ q) where
     field
         seq : Sequence (Point X)
         isCauchy : IsCauchy X seq
-        -- Any tolerance at all, there is nothing to prove about it. Combinators
-        -- like _<*>Cauchy_ need a first one to ask isCauchy for, before they can
-        -- work out the one that they really need.
+        someTolerance : Tolerance X
+        -- To know how close the members have to be, combinators like
+        -- _<*>Cauchy_ first need a rough idea of where the sequence is. For
+        -- that, they ask isCauchy for this tolerance. Any will do, there is
+        -- nothing to prove.
         --
         -- It IS a question to isCauchy: "from which index on are all members
         -- within this tolerance of each other?" For 20, 10, 5, 2.5, ... and
         -- tolerance 1, the answer is: from index 5 on.
         --
         -- It is NOT
-        --   * the error of the first member. In the example that is 20, and 1 is
-        --     still fine here. (For errors of members, see MemberErrors.)
+        --   * the error of the first member. In the example that is 20, and 1
+        --     is still fine here.
         --   * a limit on the precision. isCauchy can be asked for any other
         --     tolerance later, and results get as precise as one asks for.
         --
-        -- It only influences how far combinators go into the sequence: a small one
-        -- is reached late, a large one makes them assume the worst about the
-        -- function on a large ball. The rough size of the members is a good choice.
-        someTolerance : Tolerance X
+        -- It only influences how far the combinators go into the sequence. A
+        -- small one is reached late. A large one makes them assume the worst
+        -- about the function on a large ball. Ideally, it is as tight as
+        -- possible without computing members that are not needed otherwise.
+        -- The rough size of the members is a good choice.
 open CauchySequence public
 
 pureCauchy : {X : Space e p q} -> Point X -> Tolerance X -> CauchySequence X
@@ -62,11 +66,27 @@ pureCauchy x r .someTolerance = r
 
 infixl 4 _<*>Cauchy_
 
--- First ask x for its someTolerance, which traps all members from R on in a ball around
--- x0. On this ball, go through one fixed function f M, with a quarter of eps for
--- each step (chain combines two steps at a time, so we need it twice):
+-- Applies the n-th function to the n-th argument.
+--
+-- How close do the arguments have to be, for the outputs to be within eps?
+-- That depends on where they are: for x * x, the same deviation of x does more
+-- harm around 1000 than around 3. So we need a rough value of x before we can
+-- work out any other tolerance:
+--
+--   1. Ask x for its someTolerance r. This gives a value x0 = x R, and all
+--      members from R on stay in the ball with radius r around it.
+--   2. Ask f from where on the functions agree on this ball, up to eps / 4.
+--      Pick the first of these functions, f M.
+--   3. Ask f M (its delta) how close two arguments in this ball have to be, for
+--      its outputs to be within eps / 4. Ask x from where on they are.
+--
+-- From then on, the outputs are close, because we can go through f M:
 --
 --     f n (x n)  ~  f M (x n)  ~  f M (x n')  ~  f n' (x n')
+--                2.            3.             2.
+--
+-- These are three steps, but eps / 4 each, because chain halves the tolerance
+-- and we need it twice.
 _<*>Cauchy_ : {X : Space e p q} {Y : Space e' p' q'} ->
     CauchySequence (X =>Local Y) -> CauchySequence X -> CauchySequence Y
 (f <*>Cauchy x) .seq n = apply (seq f n) (seq x n)
@@ -97,58 +117,15 @@ mapCauchy f x = pureCauchy f ((x0 , r) , bound f x0 r) <*>Cauchy x
         x0 = seq x 0
         r = someTolerance x
 
--- Fill in the first argument only. In an applicative, this is what map does with
--- a function that has two arguments. The point and tolerance of Y can be anything,
--- they are only needed for someTolerance.
-partialCauchy : {X : Space e p q} {Y : Space e' p' q'} {Z : Space i j k} ->
-    X -xS- Y -Local-> Z -> CauchySequence X -> Point Y -> Tolerance Y ->
-    CauchySequence (Y =>Local Z)
-partialCauchy f x _ _ .seq n = partialLocal f (seq x n) (someTolerance x)
-partialCauchy f x y0 r .someTolerance = (y0 , r) , bound f (seq x 0 , y0) (someTolerance x , r)
-partialCauchy {X} {Y} f x _ _ .isCauchy ((y0 , r) , eps) =
-    let
-        s = someTolerance x
-        (R , ball) = isCauchy x s
-        x0 = seq x R
-        (N , nearX) = isCauchy x (fst (delta f (x0 , y0) (s , r) eps))
-        inBall = \ {k} (h : N.max R N N.<= k) -> ball R k NatProp.<=-refl (past-left R N h)
-    in N.max R N , \ n n' h h' yInBall ->
-        close f (x0 , y0) (s , r) eps (inBall h , yInBall) (inBall h' , yInBall)
-            (nearX n n' (past-right R N h) (past-right R N h') , near-refl Y)
-
-zipCauchy : {X : Space e p q} {Y : Space e' p' q'} {Z : Space i j k} ->
-    X -xS- Y -Local-> Z -> CauchySequence X -> CauchySequence Y -> CauchySequence Z
-zipCauchy f x y = partialCauchy f x (seq y 0) (someTolerance y) <*>Cauchy y
-
-------------------------------------------------------------------------
--- Optional: an error for every member
+-- Applies a function with two arguments to two sequences, member by member.
+-- This is how to get operators like _+_ and _*_ on Cauchy sequences.
 --
--- isCauchy plans ahead: it says how far to go for a given tolerance. This looks back:
--- it says how good a member that we already have is, so that one can stop early.
-
-record MemberErrors {X : Space e p q} (x : CauchySequence X) : Set (e ~U~ q) where
-    field
-        err : Nat -> Tolerance X
-        -- Eventually, all members are within err N of member N. So the limit is too.
-        convergesWithin : (N : Nat) ->
-            exists[ n of Nat ] ((n' : Nat) -> n N.<= n' -> Near X (err N) (seq x N) (seq x n'))
-open MemberErrors public
-
-mapErrors : {X : Space e p q} {Y : Space e' p' q'}
-    (f : X -Local-> Y) {x : CauchySequence X} ->
-    MemberErrors x -> MemberErrors (mapCauchy f x)
-mapErrors f {x} ex .err N = bound f (seq x N) (err ex N)
-mapErrors f {x} ex .convergesWithin N =
-    let (n , near) = convergesWithin ex N
-    in n , \ n' h -> inside f (seq x N) (err ex N) (near n' h)
-
-zipErrors : {X : Space e p q} {Y : Space e' p' q'} {Z : Space i j k}
-    (f : X -xS- Y -Local-> Z) {x : CauchySequence X} {y : CauchySequence Y} ->
-    MemberErrors x -> MemberErrors y -> MemberErrors (zipCauchy f x y)
-zipErrors f {x} {y} ex ey .err N = bound f (seq x N , seq y N) (err ex N , err ey N)
-zipErrors f {x} {y} ex ey .convergesWithin N =
-    let
-        (n , nearX) = convergesWithin ex N
-        (m , nearY) = convergesWithin ey N
-    in N.max n m , \ n' h -> inside f (seq x N , seq y N) (err ex N , err ey N)
-        (nearX n' (past-left n m h) , nearY n' (past-right n m h))
+-- It goes one argument at a time. For _*_ and x = 1, 1/2, 1/4, ... mapCauchy
+-- gives a sequence of functions that wait for their second argument: (1 *_),
+-- (1/2 *_), (1/4 *_), ... Then _<*>Cauchy_ applies these to the members of y.
+--
+-- The second arrow in the type of f is =>Local, because f maps into a space:
+-- the space of functions from Y to Z.
+zipCauchy : {X : Space e p q} {Y : Space e' p' q'} {Z : Space i j k} ->
+    X -Local-> Y =>Local Z -> CauchySequence X -> CauchySequence Y -> CauchySequence Z
+zipCauchy f x y = mapCauchy f x <*>Cauchy y

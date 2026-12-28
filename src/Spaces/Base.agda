@@ -10,13 +10,14 @@ private variable
     e e' i j k l m p p' q q' : Level
 
 -- Closeness is a relation and not a distance. That is all that is needed for
--- convergence, and it also works where a distance is hard to define (functions).
--- Every metric gives a space, see fromMetric.
+-- convergence, and it also works where a distance is hard to define
+-- (functions). Every metric gives a space, see fromMetric.
 record Space (e p q : Level) : Set (lsuc (e ~U~ p ~U~ q)) where
     field
         Point : Set p
-        -- How close two points have to be. All tolerances count as positive: there is
-        -- no 0. Each space has its own, since it is not always just a number.
+        -- How close two points have to be. All tolerances count as positive:
+        -- there is no 0. Each space has its own type for them, since it is not
+        -- always just a number.
         Tolerance : Set e
         Near : Tolerance -> Point -> Point -> Set q  -- for a metric: dist x y <= eps
         near-refl : forall {eps x} -> Near eps x x
@@ -64,8 +65,9 @@ module _ {A : Set i} {B : Set j}
 
 infixr 5 _-xS-_
 
--- Pairs are close if both components are, each with its own tolerance. (With the
--- same tolerance for both, this is the maximum metric. No square roots needed.)
+-- For functions with two arguments. Pairs are close if both components are,
+-- each with its own tolerance. (With the same tolerance for both, this is the
+-- maximum metric. No square roots needed.)
 _-xS-_ : Space e p q -> Space e' p' q' -> Space (e ~U~ e') (p ~U~ p') (q ~U~ q')
 (X -xS- Y) .Point = Point X -x- Point Y
 (X -xS- Y) .Tolerance = Tolerance X -x- Tolerance Y
@@ -79,20 +81,27 @@ _-xS-_ : Space e p q -> Space e' p' q' -> Space (e ~U~ e') (p ~U~ p') (q ~U~ q')
 
 infixr 4 _-Local->_ _=>Local_
 
--- Functions that are uniformly continuous on every ball, and map balls into
--- balls. delta may depend on the ball (centre x0, radius r), but not on the
--- points x, x' in it.
+-- The functions that preserve convergence. For that, we have to know how close
+-- the inputs must be to get the outputs as close as we want. For functions
+-- like x * x this depends on the input, but not in an arbitrary way: on a ball
+-- (centre x0, radius r) there is a worst case, that works for all points in
+-- it.
+--
+-- In other words, they are uniformly continuous on every ball, and map balls
+-- into balls.
 record _-Local->_ (X : Space e p q) (Y : Space e' p' q')
     : Set (e ~U~ p ~U~ q ~U~ e' ~U~ p' ~U~ q') where
     field
         apply : Point X -> Point Y
         -- Forwards: if the inputs are within r of x0, how far apart can the
-        -- outputs get? Only needed for composition.
+        -- outputs get? Composition needs this to know the ball that the next
+        -- function has to work on.
         bound : (x0 : Point X) (r : Tolerance X) -> Tolerance Y
         inside : (x0 : Point X) (r : Tolerance X) {x : Point X} ->
             Near X r x0 x -> Near Y (bound x0 r) (apply x0) (apply x)
         -- Backwards: for the outputs to be within eps of each other, how close
-        -- do the inputs have to be?
+        -- do the inputs have to be? This may depend on the ball, but not on
+        -- the points x, x' in it.
         delta : (x0 : Point X) (r : Tolerance X) (eps : Tolerance Y) -> Tolerance X
         close : (x0 : Point X) (r : Tolerance X) (eps : Tolerance Y) {x x' : Point X} ->
             Near X r x0 x -> Near X r x0 x' ->
@@ -108,8 +117,9 @@ idLocal .close x0 r eps _ _ x~x' = x~x'
 
 infixr 9 _oLocal_
 
--- Work backwards: ask g for the tolerance it needs, on the ball that f maps into,
--- and then f for the one that it needs to achieve it
+-- For delta, work backwards: ask g how close its inputs have to be, on the ball
+-- that f maps into. These are the outputs of f, so ask f how to get them that
+-- close.
 _oLocal_ : {X : Space e p q} {Y : Space e' p' q'} {Z : Space i j k} ->
     Y -Local-> Z -> X -Local-> Y -> X -Local-> Z
 (g oLocal f) .apply x = apply g (apply f x)
@@ -121,8 +131,9 @@ _oLocal_ : {X : Space e p q} {Y : Space e' p' q'} {Z : Space i j k} ->
         (inside f x0 r inBall) (inside f x0 r inBall')
         (close f x0 r _ inBall inBall' x~x')
 
--- Fill in the first argument. f wants a radius for it, although it stays fixed.
--- Any will do.
+-- Turns a function with two arguments into one that waits for the second, like
+-- _*_ into (5 *_). f works on balls of pairs, so it wants a radius for the
+-- first argument too, although that one stays fixed. Any will do.
 partialLocal : {X : Space e p q} {Y : Space e' p' q'} {Z : Space i j k} ->
     X -xS- Y -Local-> Z -> Point X -> Tolerance X -> Y -Local-> Z
 partialLocal f x s .apply y = apply f (x , y)
@@ -133,10 +144,13 @@ partialLocal {X} f x s .close y0 r eps inBall inBall' y~y' =
     close f (x , y0) (s , r) eps
         (near-refl X , inBall) (near-refl X , inBall') (near-refl X , y~y')
 
--- The well behaved functions are a space themselves. A tolerance consists of a ball
--- and a tolerance for Y: functions are close if their values are, on the whole ball.
--- Without the ball this would be useless for multiplication, since a * x and
--- a' * x are arbitrarily far apart for large x.
+-- The well behaved functions are a space themselves. We need this to talk about
+-- Cauchy sequences of functions, which is what _<*>Cauchy_ takes.
+--
+-- Two functions are close if their values are, on a whole ball. So a tolerance
+-- consists of this ball and a tolerance for the values. Without the ball, this
+-- would be useless for multiplication: a * x and a' * x are arbitrarily far
+-- apart for large x.
 _=>Local_ : Space e p q -> Space e' p' q' ->
     Space (e ~U~ p ~U~ e') (e ~U~ p ~U~ q ~U~ e' ~U~ p' ~U~ q') (p ~U~ q ~U~ q')
 (X =>Local Y) .Point = X -Local-> Y

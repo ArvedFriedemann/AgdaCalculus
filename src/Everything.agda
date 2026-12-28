@@ -12,5 +12,8 @@ import Equality.Propositional
 import Equality.Cubical
 import Numbers
 import Structures
+import Inequality
 import Reals.Base
+import Spaces.Base
 import Sequences.Base
+import Sequences.Cauchy

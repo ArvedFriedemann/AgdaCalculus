@@ -15,28 +15,25 @@ private variable
 record Space (e p q : Level) : Set (lsuc (e ~U~ p ~U~ q)) where
     field
         Point : Set p
-        -- How close two points have to be. All errors count as positive: there is
+        -- How close two points have to be. All tolerances count as positive: there is
         -- no 0. Each space has its own, since it is not always just a number.
-        Error : Set e
-        Near : Error -> Point -> Point -> Set q  -- for a metric: dist x y <= eps
+        Tolerance : Set e
+        Near : Tolerance -> Point -> Point -> Set q  -- for a metric: dist x y <= eps
         near-refl : forall {eps x} -> Near eps x x
         -- The triangle inequality
-        half : Error -> Error
+        half : Tolerance -> Tolerance
         chain : forall {eps a b c} -> Near (half eps) a b -> Near (half eps) b c -> Near eps a c
-        -- There is at least one point and one error, no matter which
-        somePoint : Point
-        someError : Error
 open Space public
 
--- Points that are within half an error are also within the whole error
-from-half : (X : Space e p q) {eps : Error X} {a b : Point X} ->
+-- Points that are within half a tolerance are also within the whole tolerance
+from-half : (X : Space e p q) {eps : Tolerance X} {a b : Point X} ->
     Near X (half X eps) a b -> Near X eps a b
 from-half X ab = chain X ab (near-refl X)
 
 ------------------------------------------------------------------------
 -- Metrics and pairs
 
--- value embeds the errors into the type B of distances
+-- value embeds the tolerances into the type B of distances
 module _ {A : Set i} {B : Set j}
     {_=A=_ : A -> A -> Set k} {_=B=_ : B -> B -> Set l} {_<=_ : B -> B -> Set m}
     {0b : B} {_+_ : B -> B -> B} {dist : A -> A -> B}
@@ -45,7 +42,6 @@ module _ {A : Set i} {B : Set j}
     {E : Set e} (value : E -> B) (0<=value : (eps : E) -> 0b <= value eps)
     (halfE : E -> E)
     (two-halves : (eps : E) -> (value (halfE eps) + value (halfE eps)) <= value eps)
-    (a0 : A) (eps0 : E)
     where
     open MetricLaws isMetric
     open IsGeneralMetric isMetric using (isPreorder; module EqC)
@@ -53,7 +49,7 @@ module _ {A : Set i} {B : Set j}
 
     fromMetric : Space e i m
     fromMetric .Point = A
-    fromMetric .Error = E
+    fromMetric .Tolerance = E
     fromMetric .Near eps x y = dist x y <= value eps
     fromMetric .near-refl {eps} {x} =
         dist x x  =< equal-to-0 EqC.refl >
@@ -65,22 +61,18 @@ module _ {A : Set i} {B : Set j}
         (dist a b + dist b c)                   <=< +-mono-<= ab bc >
         (value (halfE eps) + value (halfE eps)) <=< two-halves eps >
         value eps                               qed
-    fromMetric .somePoint = a0
-    fromMetric .someError = eps0
 
 infixr 5 _-xS-_
 
--- Pairs are close if both components are, each with its own error. (With the
--- same error for both, this is the maximum metric. No square roots needed.)
+-- Pairs are close if both components are, each with its own tolerance. (With the
+-- same tolerance for both, this is the maximum metric. No square roots needed.)
 _-xS-_ : Space e p q -> Space e' p' q' -> Space (e ~U~ e') (p ~U~ p') (q ~U~ q')
 (X -xS- Y) .Point = Point X -x- Point Y
-(X -xS- Y) .Error = Error X -x- Error Y
+(X -xS- Y) .Tolerance = Tolerance X -x- Tolerance Y
 (X -xS- Y) .Near (eps , eps') (x , y) (x' , y') = Near X eps x x' and Near Y eps' y y'
 (X -xS- Y) .near-refl = near-refl X , near-refl Y
 (X -xS- Y) .half (eps , eps') = half X eps , half Y eps'
 (X -xS- Y) .chain (ab , ab') (bc , bc') = chain X ab bc , chain Y ab' bc'
-(X -xS- Y) .somePoint = somePoint X , somePoint Y
-(X -xS- Y) .someError = someError X , someError Y
 
 ------------------------------------------------------------------------
 -- Well behaved functions
@@ -96,13 +88,13 @@ record _-Local->_ (X : Space e p q) (Y : Space e' p' q')
         apply : Point X -> Point Y
         -- Forwards: if the inputs are within r of x0, how far apart can the
         -- outputs get? Only needed for composition.
-        bound : (x0 : Point X) (r : Error X) -> Error Y
-        inside : (x0 : Point X) (r : Error X) {x : Point X} ->
+        bound : (x0 : Point X) (r : Tolerance X) -> Tolerance Y
+        inside : (x0 : Point X) (r : Tolerance X) {x : Point X} ->
             Near X r x0 x -> Near Y (bound x0 r) (apply x0) (apply x)
         -- Backwards: for the outputs to be within eps of each other, how close
         -- do the inputs have to be?
-        delta : (x0 : Point X) (r : Error X) (eps : Error Y) -> Error X
-        close : (x0 : Point X) (r : Error X) (eps : Error Y) {x x' : Point X} ->
+        delta : (x0 : Point X) (r : Tolerance X) (eps : Tolerance Y) -> Tolerance X
+        close : (x0 : Point X) (r : Tolerance X) (eps : Tolerance Y) {x x' : Point X} ->
             Near X r x0 x -> Near X r x0 x' ->
             Near X (delta x0 r eps) x x' -> Near Y eps (apply x) (apply x')
 open _-Local->_ public
@@ -116,8 +108,8 @@ idLocal .close x0 r eps _ _ x~x' = x~x'
 
 infixr 9 _oLocal_
 
--- Work backwards: ask g for the error it needs, on the ball that f maps into,
--- and then f for the error that it needs to achieve that one
+-- Work backwards: ask g for the tolerance it needs, on the ball that f maps into,
+-- and then f for the one that it needs to achieve it
 _oLocal_ : {X : Space e p q} {Y : Space e' p' q'} {Z : Space i j k} ->
     Y -Local-> Z -> X -Local-> Y -> X -Local-> Z
 (g oLocal f) .apply x = apply g (apply f x)
@@ -129,37 +121,28 @@ _oLocal_ : {X : Space e p q} {Y : Space e' p' q'} {Z : Space i j k} ->
         (inside f x0 r inBall) (inside f x0 r inBall')
         (close f x0 r _ inBall inBall' x~x')
 
-constLocal : {X : Space e p q} {Y : Space e' p' q'} -> Point Y -> X -Local-> Y
-constLocal y .apply x = y
-constLocal {Y} y .bound x0 r = someError Y
-constLocal {Y} y .inside x0 r _ = near-refl Y
-constLocal {X} y .delta x0 r eps = someError X
-constLocal {Y} y .close x0 r eps _ _ _ = near-refl Y
-
--- Fill in the first argument
+-- Fill in the first argument. f wants a radius for it, although it stays fixed.
+-- Any will do.
 partialLocal : {X : Space e p q} {Y : Space e' p' q'} {Z : Space i j k} ->
-    X -xS- Y -Local-> Z -> Point X -> Y -Local-> Z
-partialLocal f x .apply y = apply f (x , y)
-partialLocal {X} f x .bound y0 r = bound f (x , y0) (someError X , r)
-partialLocal {X} f x .inside y0 r inBall =
-    inside f (x , y0) (someError X , r) (near-refl X , inBall)
-partialLocal {X} f x .delta y0 r eps = snd (delta f (x , y0) (someError X , r) eps)
-partialLocal {X} f x .close y0 r eps inBall inBall' y~y' =
-    close f (x , y0) (someError X , r) eps
+    X -xS- Y -Local-> Z -> Point X -> Tolerance X -> Y -Local-> Z
+partialLocal f x s .apply y = apply f (x , y)
+partialLocal f x s .bound y0 r = bound f (x , y0) (s , r)
+partialLocal {X} f x s .inside y0 r inBall = inside f (x , y0) (s , r) (near-refl X , inBall)
+partialLocal f x s .delta y0 r eps = snd (delta f (x , y0) (s , r) eps)
+partialLocal {X} f x s .close y0 r eps inBall inBall' y~y' =
+    close f (x , y0) (s , r) eps
         (near-refl X , inBall) (near-refl X , inBall') (near-refl X , y~y')
 
--- The well behaved functions are a space themselves. An error consists of a ball
--- and an error for Y: functions are close if their values are, on the whole ball.
+-- The well behaved functions are a space themselves. A tolerance consists of a ball
+-- and a tolerance for Y: functions are close if their values are, on the whole ball.
 -- Without the ball this would be useless for multiplication, since a * x and
 -- a' * x are arbitrarily far apart for large x.
 _=>Local_ : Space e p q -> Space e' p' q' ->
     Space (e ~U~ p ~U~ e') (e ~U~ p ~U~ q ~U~ e' ~U~ p' ~U~ q') (p ~U~ q ~U~ q')
 (X =>Local Y) .Point = X -Local-> Y
-(X =>Local Y) .Error = (Point X -x- Error X) -x- Error Y
+(X =>Local Y) .Tolerance = (Point X -x- Tolerance X) -x- Tolerance Y
 (X =>Local Y) .Near ((x0 , r) , eps) f g =
     {x : Point X} -> Near X r x0 x -> Near Y eps (apply f x) (apply g x)
 (X =>Local Y) .near-refl _ = near-refl Y
 (X =>Local Y) .half (ball , eps) = ball , half Y eps
 (X =>Local Y) .chain ab bc inBall = chain Y (ab inBall) (bc inBall)
-(X =>Local Y) .somePoint = constLocal (somePoint Y)
-(X =>Local Y) .someError = (somePoint X , someError X) , someError Y

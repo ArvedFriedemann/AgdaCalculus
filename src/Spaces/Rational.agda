@@ -137,6 +137,29 @@ addLocal .close a0 r (_ , eps) {x = a} {x' = a'} _ _ a~a' {x = y} _ = begin
     fst eps               qed
 
 ------------------------------------------------------------------------
+-- Negation
+--
+-- Mirrors all points at 0. That does not change distances either.
+
+dist-neg : (x y : Rat) -> dist (- x) (- y) === dist x y
+dist-neg x y =
+    trans (cong abs (solve 2 (\ x y -> :- x :- :- y := :- (x :- y)) refl x y))
+        (abs-neg (x - y))
+
+negLocal : ratSpace -Local-> ratSpace
+negLocal .apply x = - x
+negLocal .bound x0 r = r
+negLocal .inside x0 r {x = x} inBall = begin
+    dist (- x0) (- x) =< dist-neg x0 x >
+    dist x0 x         <=< inBall >
+    fst r             qed
+negLocal .delta x0 r eps = eps
+negLocal .close x0 r eps {x = x} {x' = x'} _ _ x~x' = begin
+    dist (- x) (- x') =< dist-neg x x' >
+    dist x x'         <=< x~x' >
+    fst eps           qed
+
+------------------------------------------------------------------------
 -- Multiplication
 --
 -- The same two steps. But a * y scales the distances of y by the size of a, and

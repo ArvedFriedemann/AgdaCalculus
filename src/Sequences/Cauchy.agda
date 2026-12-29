@@ -131,14 +131,20 @@ zipCauchy : {X : Space e p q} {Y : Space e' p' q'} {Z : Space i j k} ->
     X -Local-> Y =>Local Z -> CauchySequence X -> CauchySequence Y -> CauchySequence Z
 zipCauchy f x y = f <$>Cauchy x <*>Cauchy y
 
+-- Without the first N members, it is still a Cauchy sequence
+drop : {X : Space e p q} -> Nat -> CauchySequence X -> CauchySequence X
+drop N x .seq n = seq x (N N.+ n)
+drop N x .isCauchy eps =
+    let (M , near) = isCauchy x eps
+        later = \ {n} (h : M N.<= n) -> NatProp.<=-trans h (NatProp.m<=n+m n N)
+    in M , \ n n' h h' -> near (N N.+ n) (N N.+ n') (later h) (later h')
+drop N x .someTolerance = someTolerance x
+
 -- Some functions only work on a part of a space, like 1/x away from 0. A
 -- sequence may enter this part late: 0, 0, 2, 2, ... is a fine way to write 2.
 -- So this drops the first N members, and P only has to hold for the others.
 dropTo : {X : Space e p q} (P : Point X -> Set i) (x : CauchySequence X) (N : Nat) ->
     ((n : Nat) -> N N.<= n -> P (seq x n)) -> CauchySequence (subSpace X P)
 dropTo P x N holds .seq n = seq x (N N.+ n) , holds (N N.+ n) (NatProp.m<=m+n N n)
-dropTo P x N holds .isCauchy eps =
-    let (M , near) = isCauchy x eps
-        later = \ {n} (h : M N.<= n) -> NatProp.<=-trans h (NatProp.m<=n+m n N)
-    in M , \ n n' h h' -> near (N N.+ n) (N N.+ n') (later h) (later h')
+dropTo P x N holds .isCauchy = isCauchy (drop N x)
 dropTo P x N holds .someTolerance = someTolerance x

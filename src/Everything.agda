@@ -14,11 +14,14 @@ import Numbers
 import Structures
 import Inequality
 import Reals.Base
-import Reals.Interface
 import Reals.Space
+import Reals.Cauchy
 import Spaces.Base
 import Spaces.Rational
+import Spaces.Rational.Estimates
 import Sequences.Base
 import Sequences.Cauchy
 import Sequences.Equality
 import Sequences.Arithmetic
+import Sequences.Order
+import Sequences.Limit

@@ -21,6 +21,7 @@ record Space (e p q : Level) : Set (lsuc (e ~U~ p ~U~ q)) where
         Tolerance : Set e
         Near : Tolerance -> Point -> Point -> Set q  -- for a metric: dist x y <= eps
         near-refl : forall {eps x} -> Near eps x x
+        near-sym : forall {eps x y} -> Near eps x y -> Near eps y x
         -- The triangle inequality
         half : Tolerance -> Tolerance
         chain : forall {eps a b c} -> Near (half eps) a b -> Near (half eps) b c -> Near eps a c
@@ -56,6 +57,10 @@ module _ {A : Set i} {B : Set j}
         dist x x  =< equal-to-0 EqC.refl >
         0b        <=< 0<=value eps >
         value eps qed
+    fromMetric .near-sym {eps} {x} {y} x~y =
+        dist y x  =< dist-sym y x >
+        dist x y  <=< x~y >
+        value eps qed
     fromMetric .half = halfE
     fromMetric .chain {eps} {a} {b} {c} ab bc =
         dist a c                                <=< triangle a b c >
@@ -73,6 +78,7 @@ _-xS-_ : Space e p q -> Space e' p' q' -> Space (e ~U~ e') (p ~U~ p') (q ~U~ q')
 (X -xS- Y) .Tolerance = Tolerance X -x- Tolerance Y
 (X -xS- Y) .Near (eps , eps') (x , y) (x' , y') = Near X eps x x' and Near Y eps' y y'
 (X -xS- Y) .near-refl = near-refl X , near-refl Y
+(X -xS- Y) .near-sym (x~y , x~y') = near-sym X x~y , near-sym Y x~y'
 (X -xS- Y) .half (eps , eps') = half X eps , half Y eps'
 (X -xS- Y) .chain (ab , ab') (bc , bc') = chain X ab bc , chain Y ab' bc'
 
@@ -83,6 +89,7 @@ subSpace X P .Point = exists[ x of Point X ] P x
 subSpace X P .Tolerance = Tolerance X
 subSpace X P .Near eps (x , _) (y , _) = Near X eps x y
 subSpace X P .near-refl = near-refl X
+subSpace X P .near-sym = near-sym X
 subSpace X P .half = half X
 subSpace X P .chain = chain X
 
@@ -155,5 +162,6 @@ _=>Local_ : Space e p q -> Space e' p' q' ->
 (X =>Local Y) .Near ((x0 , r) , eps) f g =
     {x : Point X} -> Near X r x0 x -> Near Y eps (apply f x) (apply g x)
 (X =>Local Y) .near-refl _ = near-refl Y
+(X =>Local Y) .near-sym f~g inBall = near-sym Y (f~g inBall)
 (X =>Local Y) .half (ball , eps) = ball , half Y eps
 (X =>Local Y) .chain ab bc inBall = chain Y (ab inBall) (bc inBall)

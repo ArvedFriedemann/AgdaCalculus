@@ -119,5 +119,25 @@ module RatProp where
             ; ∣p∣≡0⇒p≡0 to abs=0-to-p=0
             ; 0≤p⇒∣p∣≡p to abs-nonNeg
             ; ∣-p∣≡∣p∣ to abs-neg
+            ; ∣p∣≡p∨∣p∣≡-p to abs-cases
             ; ∣p+q∣≤∣p∣+∣q∣ to abs-triangle
             ; ∣p*q∣≡∣p∣*∣q∣ to abs-* )
+
+    open Rat public using (denominator-1)
+    open import Data.Rational.Base using (mkℚ; *≤*)
+    open import Data.Integer.Base using (+≤+)
+    open import Data.Nat.Properties using (*-mono-≤)
+    open import Data.Nat.Coprimality using (1-coprimeTo)
+
+    -- 1 / (1 + k)
+    unitFraction : Nat -> Rat
+    unitFraction k = mkℚ (+ 1) k (1-coprimeTo (1+ k))
+
+    unitFraction-positive : (k : Nat) -> RatOp.Positive (unitFraction k)
+    unitFraction-positive k = _
+
+    -- m / (1 + d) is at least 1 / (1 + k), if m is positive and k at least d
+    unitFraction-<= : (q : Rat) {{q>0 : RatOp.Positive q}} (k : Nat) ->
+        denominator-1 q NatOp.<= k -> unitFraction k RatOp.<= q
+    unitFraction-<= (mkℚ (+ (1+ m)) d _) k d<=k =
+        *≤* (+≤+ (*-mono-≤ (NatOp.s<=s (NatOp.z<=n {m})) (NatOp.s<=s d<=k)))

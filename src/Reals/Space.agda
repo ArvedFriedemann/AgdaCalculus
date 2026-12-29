@@ -1,6 +1,6 @@
 -- The reals as a space, so that everything from Sequences.Cauchy also works for
 -- sequences of reals. Only uses the interface.
-open import Reals.Interface
+open import Reals.Base
 
 module Reals.Space (reals : Reals) where
 
@@ -55,6 +55,7 @@ realSpace .Tolerance = PositiveReal
 realSpace .Near = NearReal
 realSpace .near-refl {eps = (_ , 0<eps)} {x} = x-x<eps , x-x<eps
     where x-x<eps = <-cong (~-sym (+-inverse-right x)) ~-refl 0<eps
+realSpace .near-sym (x-y , y-x) = y-x , x-y
 realSpace .half = halfReal
 realSpace .chain {eps} (x-y , y-x) (y-z , z-y) = chain-< eps x-y y-z , chain-< eps z-y y-x
 

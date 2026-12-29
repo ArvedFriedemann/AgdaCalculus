@@ -76,6 +76,16 @@ _-xS-_ : Space e p q -> Space e' p' q' -> Space (e ~U~ e') (p ~U~ p') (q ~U~ q')
 (X -xS- Y) .half (eps , eps') = half X eps , half Y eps'
 (X -xS- Y) .chain (ab , ab') (bc , bc') = chain X ab bc , chain Y ab' bc'
 
+-- The points that satisfy P, as close to each other as before. Some functions
+-- are only well behaved on a part of a space, like 1/x away from 0.
+subSpace : (X : Space e p q) -> (Point X -> Set i) -> Space e (p ~U~ i) q
+subSpace X P .Point = exists[ x of Point X ] P x
+subSpace X P .Tolerance = Tolerance X
+subSpace X P .Near eps (x , _) (y , _) = Near X eps x y
+subSpace X P .near-refl = near-refl X
+subSpace X P .half = half X
+subSpace X P .chain = chain X
+
 ------------------------------------------------------------------------
 -- Well behaved functions
 

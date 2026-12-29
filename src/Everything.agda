@@ -18,4 +18,5 @@ import Spaces.Base
 import Spaces.Rational
 import Sequences.Base
 import Sequences.Cauchy
+import Sequences.Equality
 import Sequences.Arithmetic

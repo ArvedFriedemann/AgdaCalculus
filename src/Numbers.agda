@@ -27,7 +27,8 @@ module NatProp where
     open import Data.Nat.Properties public using ()
         renaming
             ( ≤-refl to <=-refl; ≤-trans to <=-trans
-            ; m≤m⊔n to m<=max; m≤n⊔m to n<=max )
+            ; m≤m⊔n to m<=max; m≤n⊔m to n<=max
+            ; m≤m+n to m<=m+n; m≤n+m to m<=n+m )
 
 ------------------------------------------------------------------------
 -- Integers (constructors +_ and -[1+_]).  More lemmas: Data.Integer.Properties

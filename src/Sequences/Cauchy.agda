@@ -20,12 +20,12 @@ private
     variable
         e e' i j k p p' q q' : Level
 
-    -- For indices that are past the maximum of two others
-    past-left : (a b : Nat) {k : Nat} -> N.max a b N.<= k -> a N.<= k
-    past-left a b = NatProp.<=-trans (NatProp.m<=max a b)
+-- For indices that are past the maximum of two others
+past-left : (a b : Nat) {k : Nat} -> N.max a b N.<= k -> a N.<= k
+past-left a b = NatProp.<=-trans (NatProp.m<=max a b)
 
-    past-right : (a b : Nat) {k : Nat} -> N.max a b N.<= k -> b N.<= k
-    past-right a b = NatProp.<=-trans (NatProp.n<=max a b)
+past-right : (a b : Nat) {k : Nat} -> N.max a b N.<= k -> b N.<= k
+past-right a b = NatProp.<=-trans (NatProp.n<=max a b)
 
 -- From some point on, the members stay close to each other. No limit needed.
 IsCauchy : (X : Space e p q) -> Sequence (Point X) -> Set (e ~U~ q)
@@ -135,3 +135,15 @@ _<$>Cauchy_ = mapCauchy
 zipCauchy : {X : Space e p q} {Y : Space e' p' q'} {Z : Space i j k} ->
     X -Local-> Y =>Local Z -> CauchySequence X -> CauchySequence Y -> CauchySequence Z
 zipCauchy f x y = f <$>Cauchy x <*>Cauchy y
+
+-- Some functions only work on a part of a space, like 1/x away from 0. A
+-- sequence may enter this part late: 0, 0, 2, 2, ... is a fine way to write 2.
+-- So this drops the first N members, and P only has to hold for the others.
+dropTo : {X : Space e p q} (P : Point X -> Set i) (x : CauchySequence X) (N : Nat) ->
+    ((n : Nat) -> N N.<= n -> P (seq x n)) -> CauchySequence (subSpace X P)
+dropTo P x N holds .seq n = seq x (N N.+ n) , holds (N N.+ n) (NatProp.m<=m+n N n)
+dropTo P x N holds .isCauchy eps =
+    let (M , near) = isCauchy x eps
+        later = \ {n} (h : M N.<= n) -> NatProp.<=-trans h (NatProp.m<=n+m n N)
+    in M , \ n n' h h' -> near (N N.+ n) (N N.+ n') (later h) (later h')
+dropTo P x N holds .someTolerance = someTolerance x

@@ -246,3 +246,102 @@ mulLocal .close a0 r ((y0 , s) , eps) {x = a} {x' = a'} _ _ a~a' {x = y} yInBall
     fst (eps /P t) * fst t   =< /P-cancel eps t >
     fst eps                  qed
     where t = size y0 s
+
+------------------------------------------------------------------------
+-- Reciprocal
+--
+-- 1/x is not well behaved around 0: 0.001 and 0.002 are close, but 1000 and 500
+-- are not. It is not enough to leave out 0 itself, there has to be a gap c.
+-- Then, reciprocals are at most 1/c, and 1/x - 1/y = (y - x) * 1/x * 1/y is at
+-- most 1/c * 1/c times as large as the distance of x and y.
+
+infix 4 _awayFrom0By_
+
+_awayFrom0By_ : Rat -> PositiveRat -> Set
+x awayFrom0By (c , _) = c < abs x
+
+awaySpace : PositiveRat -> Space lzero lzero lzero
+awaySpace c = subSpace ratSpace (_awayFrom0By c)
+
+not-near-0-to-away : (c : PositiveRat) {x : Rat} ->
+    Not (Near ratSpace c x 0e) -> x awayFrom0By c
+not-near-0-to-away (c , _) {x} notNear = begin-strict
+    c         << not<=-to-> notNear >
+    dist x 0e =< cong abs (solve 1 (\ x -> x :- con 0e := x) refl x) >
+    abs x     qed
+
+away-nonZero : (c : PositiveRat) {x : Rat} -> x awayFrom0By c -> NonZero x
+away-nonZero (c , 0<c) {x} away = =/=-nonZero (\ x=0 -> <-irrefl refl (begin-strict
+    0e     << 0<c >
+    c      << away >
+    abs x  =< cong abs x=0 >
+    0e     qed))
+
+recip : (c : PositiveRat) -> Point (awaySpace c) -> Rat
+recip c (x , away) = (1/ x) {{away-nonZero c away}}
+
+recip-cancel : (c : PositiveRat) (x : Point (awaySpace c)) -> recip c x * fst x === 1e
+recip-cancel c (x , away) = *-inverse-left x {{away-nonZero c away}}
+
+-- With a = 1/x and b = 1/y, multiply b by a * x = 1 and a by b * y = 1
+dist-recip : (c : PositiveRat) (x y : Point (awaySpace c)) ->
+    dist (recip c x) (recip c y) === dist (fst x) (fst y) * abs (recip c x) * abs (recip c y)
+dist-recip c x'@(x , _) y'@(y , _) = begin-equality
+    dist a b                         =< dist-isMetric .isSemiMetric .dist-sym a b >
+    dist b a                         =< cong abs (solve 2 (\ a b ->
+                                        b :- a := b :* con 1e :- a :* con 1e) refl a b) >
+    dist (b * 1e) (a * 1e)           =< cong (\ z -> dist (b * z) (a * 1e))
+                                        (sym (recip-cancel c x')) >
+    dist (b * (a * x)) (a * 1e)      =< cong (\ z -> dist (b * (a * x)) (a * z))
+                                        (sym (recip-cancel c y')) >
+    dist (b * (a * x)) (a * (b * y)) =< cong abs (solve 4 (\ a b x y ->
+                                        b :* (a :* x) :- a :* (b :* y)
+                                            := (x :- y) :* a :* b) refl a b x y) >
+    abs ((x - y) * a * b)            =< abs-* ((x - y) * a) b >
+    abs ((x - y) * a) * abs b        =< cong (_* abs b) (abs-* (x - y) a) >
+    dist x y * abs a * abs b         qed
+    where
+        a = recip c x'
+        b = recip c y'
+
+abs-recip-<= : (c : PositiveRat) (x : Point (awaySpace c)) ->
+    abs (recip c x) <= fst (one /P c)
+abs-recip-<= c x'@(x , away) = begin
+    abs a                   =< sym (*-identity-right (abs a)) >
+    abs a * 1e              =< cong (abs a *_) (sym (/P-cancel one c)) >
+    abs a * (1/c * fst c)   =< solve 3 (\ a i c ->
+                                a :* (i :* c) := i :* (a :* c)) refl (abs a) 1/c (fst c) >
+    1/c * (abs a * fst c)   <=< *-mono-left-<=-nonNeg 1/c {{nonNegative (<-to-<= 0<1/c)}}
+                                (*-mono-left-<=-nonNeg (abs a) {{nonNegative (0<=abs a)}}
+                                    (<-to-<= away)) >
+    1/c * (abs a * abs x)   =< cong (1/c *_) (sym (abs-* a x)) >
+    1/c * abs (a * x)       =< cong (\ z -> 1/c * abs z) (recip-cancel c x') >
+    1/c * 1e                =< *-identity-right 1/c >
+    1/c                     qed
+    where
+        a = recip c x'
+        1/c = fst (one /P c)
+        0<1/c = snd (one /P c)
+
+-- What bound and delta both come down to
+recip-near : (c eps : PositiveRat) (x y : Point (awaySpace c)) ->
+    dist (fst x) (fst y) <= fst eps ->
+    dist (recip c x) (recip c y) <= fst (eps *P (one /P c) *P (one /P c))
+recip-near c eps x y x~y = begin
+    dist (recip c x) (recip c y) =< dist-recip c x y >
+    dist (fst x) (fst y) * abs (recip c x) * abs (recip c y)
+        <=< scale-<= (eps *P i) i (scale-<= eps i x~y (abs-recip-<= c x)) (abs-recip-<= c y) >
+    fst (eps *P i *P i)          qed
+    where i = one /P c
+
+recipLocal : (c : PositiveRat) -> awaySpace c -Local-> ratSpace
+recipLocal c .apply = recip c
+recipLocal c .bound x0 r = r *P (one /P c) *P (one /P c)
+recipLocal c .inside x0 r {x = x} inBall = recip-near c r x0 x inBall
+recipLocal c .delta x0 r eps = eps /P (one /P c) /P (one /P c)
+recipLocal c .close x0 r eps {x = x} {x' = x'} _ _ x~x' = begin
+    dist (recip c x) (recip c x')       <=< recip-near c (eps /P i /P i) x x' x~x' >
+    fst (eps /P i /P i) * fst i * fst i =< cong (_* fst i) (/P-cancel (eps /P i) i) >
+    fst (eps /P i) * fst i              =< /P-cancel eps i >
+    fst eps                             qed
+    where i = one /P c

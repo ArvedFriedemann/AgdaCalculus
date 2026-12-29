@@ -43,10 +43,14 @@ p /P (q , 0<q) = p *P
      from-positive _ {{1/pos-positive q {{positive 0<q}}}})
 
 /P-cancel : (p q : PositiveRat) -> fst (p /P q) * fst q === fst p
-/P-cancel (p , _) (q , 0<q) =
-    trans (*-assoc p _ q)
-        (trans (cong (p *_) (*-inverse-left q {{pos-to-nonZero q {{positive 0<q}}}}))
-            (*-identity-right p))
+/P-cancel (p , _) (q , 0<q) = begin-equality
+    p * 1/q * q   =< *-assoc p 1/q q >
+    p * (1/q * q) =< cong (p *_) (*-inverse-left q {{q=/=0}}) >
+    p * 1e        =< *-identity-right p >
+    p             qed
+    where
+        q=/=0 = pos-to-nonZero q {{positive 0<q}}
+        1/q = (1/ q) {{q=/=0}}
 
 ------------------------------------------------------------------------
 -- The distance
@@ -66,20 +70,26 @@ dist-isMetric .triangle x y z = begin
                                     x :- z := (x :- y) :+ (y :- z)) refl x y z) >
     abs ((x - y) + (y - z))     <=< abs-triangle (x - y) (y - z) >
     dist x y + dist y z         qed
-dist-isMetric .isSemiMetric .dist-sym x y =
-    trans (cong abs (solve 2 (\ x y -> x :- y := :- (y :- x)) refl x y)) (abs-neg (y - x))
-dist-isMetric .isSemiMetric .isQuasiSemiMetric .0-to-equal {x} {y} dist=0 =
-    trans (solve 2 (\ x y -> x := (x :- y) :+ y) refl x y)
-        (trans (cong (_+ y) (abs=0-to-p=0 (x - y) dist=0))
-            (solve 1 (\ y -> con 0e :+ y := y) refl y))
-dist-isMetric .isSemiMetric .isQuasiSemiMetric .isPreMetric .equal-to-0 {x} x=y =
-    trans (cong (dist x) (sym x=y))
-        (cong abs (solve 1 (\ x -> x :- x := con 0e) refl x))
+dist-isMetric .isSemiMetric .dist-sym x y = begin-equality
+    dist x y        =< cong abs (solve 2 (\ x y -> x :- y := :- (y :- x)) refl x y) >
+    abs (- (y - x)) =< abs-neg (y - x) >
+    dist y x        qed
+dist-isMetric .isSemiMetric .isQuasiSemiMetric .0-to-equal {x} {y} dist=0 = begin-equality
+    x           =< solve 2 (\ x y -> x := (x :- y) :+ y) refl x y >
+    (x - y) + y =< cong (_+ y) (abs=0-to-p=0 (x - y) dist=0) >
+    0e + y      =< solve 1 (\ y -> con 0e :+ y := y) refl y >
+    y           qed
+dist-isMetric .isSemiMetric .isQuasiSemiMetric .isPreMetric .equal-to-0 {x} {y} x=y = begin-equality
+    dist x y =< cong (dist x) (sym x=y) >
+    dist x x =< cong abs (solve 1 (\ x -> x :- x := con 0e) refl x) >
+    0e       qed
 dist-isMetric .isSemiMetric .isQuasiSemiMetric .isPreMetric .isProtoMetric = record
     { isPartialOrder = IsDecTotalOrder.isPartialOrder <=-isDecTotalOrder
     ; ≈-isEquivalence = ===-isEquivalence
-    ; cong = \ {x} {x'} {y} {y'} x=x' y=y' ->
-        trans (cong (\ z -> dist z y) x=x') (cong (dist x') y=y')
+    ; cong = \ {x} {x'} {y} {y'} x=x' y=y' -> begin-equality
+        dist x y   =< cong (\ z -> dist z y) x=x' >
+        dist x' y  =< cong (dist x') y=y' >
+        dist x' y' qed
     ; nonNegative = \ {x} {y} -> 0<=abs (x - y)
     }
 
@@ -142,9 +152,11 @@ addLocal .close a0 r (_ , eps) {x = a} {x' = a'} _ _ a~a' {x = y} _ = begin
 -- Mirrors all points at 0. That does not change distances either.
 
 dist-neg : (x y : Rat) -> dist (- x) (- y) === dist x y
-dist-neg x y =
-    trans (cong abs (solve 2 (\ x y -> :- x :- :- y := :- (x :- y)) refl x y))
-        (abs-neg (x - y))
+dist-neg x y = begin-equality
+    dist (- x) (- y) =< cong abs (solve 2 (\ x y ->
+                         :- x :- :- y := :- (x :- y)) refl x y) >
+    abs (- (x - y))  =< abs-neg (x - y) >
+    dist x y         qed
 
 negLocal : ratSpace -Local-> ratSpace
 negLocal .apply x = - x
@@ -166,14 +178,18 @@ negLocal .close x0 r eps {x = x} {x' = x'} _ _ x~x' = begin
 -- the other way around. So we need to know how large the points can get.
 
 dist-*-left : (a x y : Rat) -> dist (a * x) (a * y) === dist x y * abs a
-dist-*-left a x y =
-    trans (cong abs (solve 3 (\ a x y -> a :* x :- a :* y := (x :- y) :* a) refl a x y))
-        (abs-* (x - y) a)
+dist-*-left a x y = begin-equality
+    dist (a * x) (a * y) =< cong abs (solve 3 (\ a x y ->
+                             a :* x :- a :* y := (x :- y) :* a) refl a x y) >
+    abs ((x - y) * a)    =< abs-* (x - y) a >
+    dist x y * abs a     qed
 
 dist-*-right : (x y a : Rat) -> dist (x * a) (y * a) === dist x y * abs a
-dist-*-right x y a =
-    trans (cong abs (solve 3 (\ x y a -> x :* a :- y :* a := (x :- y) :* a) refl x y a))
-        (abs-* (x - y) a)
+dist-*-right x y a = begin-equality
+    dist (x * a) (y * a) =< cong abs (solve 3 (\ x y a ->
+                             x :* a :- y :* a := (x :- y) :* a) refl x y a) >
+    abs ((x - y) * a)    =< abs-* (x - y) a >
+    dist x y * abs a     qed
 
 -- An upper bound for the absolute value of all points in a ball. It is
 -- positive, so that we can divide by it.

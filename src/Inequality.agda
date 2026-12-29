@@ -52,6 +52,9 @@ module LeqReasoning {A : Set i} {_=~=_ : A -> A -> Set j} {_<=_ : A -> A -> Set 
 --         c qed                               c qed
 --
 -- begin-strict needs at least one step with  << >.
+--
+-- begin-equality shows a = d, if all steps are  =< >  or  =<>. That way, a file
+-- can have proofs of equalities next to these, without opening EqReasoning.
 
 module OrderReasoning {A : Set i} {_=~=_ : A -> A -> Set j}
     {_<=_ : A -> A -> Set k} {_<_ : A -> A -> Set l}
@@ -63,7 +66,7 @@ module OrderReasoning {A : Set i} {_=~=_ : A -> A -> Set j}
 
     import Relation.Binary.Reasoning.Base.Triple
         isPreorder <-asym <-trans <-resp-eq <-to-<= <-<=-trans <=-<-trans as T
-    open T public using (begin_; begin-strict_)
+    open T public using (begin_; begin-strict_; begin-equality_)
 
     infix  3 _qed
     infixr 2 step-< step-<= step-= step-=<>

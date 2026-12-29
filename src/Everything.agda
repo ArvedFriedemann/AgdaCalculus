@@ -14,6 +14,8 @@ import Numbers
 import Structures
 import Inequality
 import Reals.Base
+import Reals.Interface
+import Reals.Space
 import Spaces.Base
 import Spaces.Rational
 import Sequences.Base

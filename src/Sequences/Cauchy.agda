@@ -12,7 +12,7 @@ module Sequences.Cauchy where
 
 open import AsciiPrelude
 open import Numbers
-open import Sequences.Base using (Sequence)
+open import Sequences.Base using (Sequence; IsCauchy)
 open import Spaces.Base
 
 private
@@ -27,15 +27,10 @@ past-left a b = NatProp.<=-trans (NatProp.m<=max a b)
 past-right : (a b : Nat) {k : Nat} -> N.max a b N.<= k -> b N.<= k
 past-right a b = NatProp.<=-trans (NatProp.n<=max a b)
 
--- From some point on, the members stay close to each other. No limit needed.
-IsCauchy : (X : Space e p q) -> Sequence (Point X) -> Set (e ~U~ q)
-IsCauchy X f = (eps : Tolerance X) ->
-    exists[ N of Nat ] ((n n' : Nat) -> N N.<= n -> N N.<= n' -> Near X eps (f n) (f n'))
-
 record CauchySequence (X : Space e p q) : Set (e ~U~ p ~U~ q) where
     field
         seq : Sequence (Point X)
-        isCauchy : IsCauchy X seq
+        isCauchy : IsCauchy (Near X) seq
         someTolerance : Tolerance X
         -- To know how close the members have to be, combinators like
         -- _<*>Cauchy_ first need a rough idea of where the sequence is. For

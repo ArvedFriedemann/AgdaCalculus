@@ -2,11 +2,12 @@
 -- ones. Works in every space.
 --
 -- Comparing with a fixed point is the special case where one of the sequences
--- is constant: "x converges to a" is  x ~ pureCauchy a r.
+-- is constant:  x ~ pureCauchy a r  is the same as  ConvergesTo (Near X) (seq x) a.
 module Sequences.Equality where
 
 open import AsciiPrelude
 open import Numbers
+open import Sequences.Base using (GetClose)
 open import Spaces.Base
 open import Sequences.Cauchy
 
@@ -20,8 +21,7 @@ infix 4 _~_ _#_
 -- Equal: whatever tolerance one asks for, eventually they are that close.
 -- 1, 1/2, 1/4, ... and 0, 0, 0, ... never share a member, but are equal.
 _~_ : {X : Space e p q} -> CauchySequence X -> CauchySequence X -> Set (e ~U~ q)
-_~_ {X} x y = (eps : Tolerance X) ->
-    exists[ N of Nat ] ((n : Nat) -> N N.<= n -> Near X eps (seq x n) (seq y n))
+_~_ {X} x y = GetClose (Near X) (seq x) (seq y)
 
 -- Apart: there is a tolerance that they eventually never get within.
 --

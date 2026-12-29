@@ -64,7 +64,7 @@ pureCauchy x r .seq n = x
 pureCauchy {X} x r .isCauchy eps = 0 , \ _ _ _ _ -> near-refl X
 pureCauchy x r .someTolerance = r
 
-infixl 4 _<*>Cauchy_
+infixl 4 _<$>Cauchy_ _<*>Cauchy_
 
 -- Applies an approximated function to an approximated argument
 --
@@ -117,6 +117,12 @@ mapCauchy f x = pureCauchy f ((x0 , r) , bound f x0 r) <*>Cauchy x
         x0 = seq x 0
         r = someTolerance x
 
+-- mapCauchy as an operator, to write functions with several arguments in
+-- applicative style:  f <$>Cauchy x <*>Cauchy y
+_<$>Cauchy_ : {X : Space e p q} {Y : Space e' p' q'} ->
+    X -Local-> Y -> CauchySequence X -> CauchySequence Y
+_<$>Cauchy_ = mapCauchy
+
 -- Applies a function with two arguments to two sequences, member by member.
 -- This is how to get operators like _+_ and _*_ on Cauchy sequences.
 --
@@ -128,4 +134,4 @@ mapCauchy f x = pureCauchy f ((x0 , r) , bound f x0 r) <*>Cauchy x
 -- the space of functions from Y to Z.
 zipCauchy : {X : Space e p q} {Y : Space e' p' q'} {Z : Space i j k} ->
     X -Local-> Y =>Local Z -> CauchySequence X -> CauchySequence Y -> CauchySequence Z
-zipCauchy f x y = mapCauchy f x <*>Cauchy y
+zipCauchy f x y = f <$>Cauchy x <*>Cauchy y

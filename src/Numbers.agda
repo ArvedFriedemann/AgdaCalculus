@@ -92,6 +92,12 @@ module RatProp where
             ; p≤p⊔q to p<=max; p≤q⊔p to q<=max
             ; p⊓q≤p to min<=p; p⊓q≤q to min<=q )
 
+    -- Positive numbers, see the sign conditions in RatOp
+    open import Data.Rational.Properties public using ()
+        renaming
+            ( positive⁻¹ to from-positive
+            ; pos⇒nonZero to pos-to-nonZero; 1/pos⇒pos to 1/pos-positive )
+
     -- Order and arithmetic
     open import Data.Rational.Properties public
         using (+-mono-<; neg-antimono-<)

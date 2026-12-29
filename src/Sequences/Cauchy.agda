@@ -66,7 +66,7 @@ pureCauchy x r .someTolerance = r
 
 infixl 4 _<*>Cauchy_
 
--- Applies the n-th function to the n-th argument.
+-- Applies an approximated function to an approximated argument
 --
 -- How close do the arguments have to be, for the outputs to be within eps?
 -- That depends on where they are: for x * x, the same deviation of x does more

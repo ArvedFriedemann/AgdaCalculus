@@ -131,19 +131,6 @@ _oLocal_ : {X : Space e p q} {Y : Space e' p' q'} {Z : Space i j k} ->
         (inside f x0 r inBall) (inside f x0 r inBall')
         (close f x0 r _ inBall inBall' x~x')
 
--- Turns a function with two arguments into one that waits for the second, like
--- _*_ into (5 *_). f works on balls of pairs, so it wants a radius for the
--- first argument too, although that one stays fixed. Any will do.
-partialLocal : {X : Space e p q} {Y : Space e' p' q'} {Z : Space i j k} ->
-    X -xS- Y -Local-> Z -> Point X -> Tolerance X -> Y -Local-> Z
-partialLocal f x s .apply y = apply f (x , y)
-partialLocal f x s .bound y0 r = bound f (x , y0) (s , r)
-partialLocal {X} f x s .inside y0 r inBall = inside f (x , y0) (s , r) (near-refl X , inBall)
-partialLocal f x s .delta y0 r eps = snd (delta f (x , y0) (s , r) eps)
-partialLocal {X} f x s .close y0 r eps inBall inBall' y~y' =
-    close f (x , y0) (s , r) eps
-        (near-refl X , inBall) (near-refl X , inBall') (near-refl X , y~y')
-
 -- The well behaved functions are a space themselves. We need this to talk about
 -- Cauchy sequences of functions, which is what _<*>Cauchy_ takes.
 --

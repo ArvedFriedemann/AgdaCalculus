@@ -15,5 +15,7 @@ import Structures
 import Inequality
 import Reals.Base
 import Spaces.Base
+import Spaces.Rational
 import Sequences.Base
 import Sequences.Cauchy
+import Sequences.Arithmetic
